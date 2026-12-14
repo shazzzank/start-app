@@ -4,7 +4,7 @@ import { v2 as cloudinary } from 'cloudinary';
 import { eq } from 'drizzle-orm';
 import { cloudinaryCloudName, environment, requiredEnv } from '@/app/constants';
 import { db, logger } from '@/app/server/db';
-import { redisGet, redisIncr, redisSet } from '@/app/server/redis';
+import { redisCacheGet, redisGet, redisIncr, redisSet } from '@/app/server/redis';
 import { products } from '@/app/server/schema';
 
 const assetPrefix = 'start';
@@ -79,9 +79,11 @@ export function categoryDefaultImage(category: string) {
 }
 
 export async function getAssetUrls() {
-  const fallback = await redisGet(`${environment}:assets:fallback`);
-  const fontPrimary = await redisGet(`${environment}:assets:font-primary`);
-  const fontSecondary = await redisGet(`${environment}:assets:font-secondary`);
+  const [fallback, fontPrimary, fontSecondary] = await Promise.all([
+    redisCacheGet(`${environment}:assets:fallback`),
+    redisCacheGet(`${environment}:assets:font-primary`),
+    redisCacheGet(`${environment}:assets:font-secondary`),
+  ]);
   return {
     fallback: fallback ?? cloudinaryDeliveryUrl(`${assetPrefix}/fallback`),
     fontPrimary: fontPrimary ?? '',
